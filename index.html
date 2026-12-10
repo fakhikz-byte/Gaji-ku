@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123b32">
+<meta name="description" content="Pengurus gaji, hutang dan simpanan peribadi.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Gaji & Duit Aku</title>
+<style>
+:root{--bg:#f3f6f3;--card:#fff;--ink:#17251f;--muted:#718078;--green:#176b50;--line:#e4ebe6;--red:#b94a48;--gold:#a16c12}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:85px}
+header{background:#123b32;color:white;padding:23px 18px 25px;border-radius:0 0 24px 24px}
+header .small{opacity:.75;font-size:12px}h1{font-size:23px;margin:5px 0}header p{margin:5px 0 0;color:#d5e8df;font-size:13px}
+main{max-width:760px;margin:auto;padding:14px}
+h2{font-size:17px;margin:20px 2px 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:15px;box-shadow:0 2px 8px #173d2c08}
+.metric .label{font-size:12px;color:var(--muted)}.metric strong{display:block;font-size:22px;margin-top:5px;letter-spacing:-.5px}
+.green{color:var(--green)}.red{color:var(--red)}.gold{color:var(--gold)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.muted{color:var(--muted);font-size:12px}
+.progress{height:9px;background:#edf1ee;border-radius:20px;overflow:hidden;margin:9px 0 5px}.progress span{display:block;height:100%;background:var(--green);border-radius:20px}
+button{border:0;border-radius:12px;padding:11px 14px;background:var(--green);color:#fff;font-weight:650;font-size:14px;cursor:pointer}
+button.secondary{background:#eaf2ed;color:#18533f}button.danger{background:#fff0ef;color:var(--red)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+input,select{width:100%;padding:12px;border:1px solid #dce5df;border-radius:11px;background:#fff;font:inherit;color:var(--ink);margin-top:5px}
+label{font-size:12px;color:var(--muted);display:block;margin:10px 0}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.listitem{padding:12px 0;border-bottom:1px solid var(--line)}.listitem:last-child{border:0}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:3}
+nav button{background:transparent;color:#63746b;flex:1;max-width:150px;padding:9px 4px;font-size:12px}nav button.active{background:#eaf2ed;color:var(--green)}
+section.page{display:none}section.page.active{display:block}
+.note{background:#edf5ef;border-radius:13px;padding:12px;font-size:13px;line-height:1.5}
+.smallbtn{padding:7px 10px;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:10px 5px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+.empty{text-align:center;color:var(--muted);padding:20px}
+@media(max-width:390px){.metric strong{font-size:19px}.grid{gap:8px}.card{padding:12px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="small">PENGURUS KEWANGAN PERIBADI</div>
+ <h1>Gaji & Duit Aku</h1>
+ <p id="monthLabel">Disember 2026 · Susun duit, bukan ikut nafsu</p>
+</header>
+<main>
+<section id="dashboard" class="page active">
+ <div class="grid">
+  <div class="card metric"><div class="label">Pendapatan bulanan</div><strong id="incomeView">RM3,200</strong></div>
+  <div class="card metric"><div class="label">Baki selepas komitmen & hutang</div><strong id="balanceView">—</strong></div>
+  <div class="card metric"><div class="label">Tunai / simpanan awal</div><strong id="cashView">RM200</strong></div>
+  <div class="card metric"><div class="label">Jumlah baki hutang</div><strong id="debtView" class="red">RM3,582</strong></div>
+ </div>
+ <h2>Pelan bulan ini</h2>
+ <div class="card">
+  <div class="row"><b>SPayLater · Disember</b><b id="decPay">RM800</b></div>
+  <div class="muted">Sasaran bayaran bulan ini</div>
+  <div class="progress"><span id="decProgress" style="width:0%"></span></div>
+  <div class="row muted"><span id="decPaidText">Dibayar RM0</span><span id="decTargetText">Sasaran RM800</span></div>
+  <div class="actions"><button onclick="quickPay('spay',800)">Rekod bayar RM800</button><button class="secondary" onclick="showPage('debts')">Ubah / lihat jadual</button></div>
+ </div>
+ <h2>Ringkasan hutang</h2>
+ <div class="card" id="debtSummary"></div>
+ <h2>Prinsip kewangan</h2>
+ <div class="note">Selesaikan SPayLater dan hutang mak ikut jadual. Selepas itu, utamakan dana kecemasan 3 bulan. Simpan dahulu, baru kehendak. Jangan guna semula SPayLater.</div>
+</section>
+
+<section id="debts" class="page">
+ <h2>Jadual pembayaran hutang</h2>
+ <div class="card">
+  <div class="row"><b>SPayLater</b><b id="spayRemaining" class="red">RM1,708</b></div>
+  <div class="muted">Baki asal yang kita tetapkan</div><div class="progress"><span id="spayBar"></span></div>
+  <div id="spaySchedule"></div>
+  <div class="divider"></div>
+  <div class="row"><b>Hutang mak</b><b id="momRemaining" class="red">RM1,874</b></div>
+  <div class="progress"><span id="momBar"></span></div>
+  <div id="momSchedule"></div>
+ </div>
+ <h2>Rekod bayaran hutang</h2>
+ <div class="card">
+  <div class="formgrid">
+   <label>Hutang<select id="payDebt"><option value="spay">SPayLater</option><option value="mom">Hutang mak</option></select></label>
+   <label>Jumlah (RM)<input id="payAmount" type="number" min="0" step="1" placeholder="Contoh 200"></label>
+  </div>
+  <button onclick="addPayment()">Simpan bayaran</button>
+ </div>
+ <h2>Nota</h2><div class="note">Jadual ialah sasaran yang kita bincang. Masukkan bayaran sebenar supaya baki hutang dikemas kini.</div>
+</section>
+
+<section id="budget" class="page">
+ <h2>Perancangan gaji bulanan</h2>
+ <div class="card">
+  <label>Jumlah pendapatan termasuk kerja sampingan (RM)<input id="incomeInput" type="number" min="0"></label>
+  <label>Komitmen tetap bulanan (RM)<input id="fixedInput" type="number" min="0"></label>
+  <label>Tunai / simpanan awal (RM)<input id="cashInput" type="number" min="0"></label>
+  <button onclick="saveSettings()">Simpan tetapan</button>
+ </div>
+ <h2>Kiraan bajet</h2>
+ <div class="card" id="budgetCalc"></div>
+ <h2>Tambah perbelanjaan</h2>
+ <div class="card">
+  <label>Nama perbelanjaan<input id="expenseName" placeholder="Contoh: minyak van"></label>
+  <div class="formgrid">
+   <label>Kategori<select id="expenseCat"><option>Keperluan</option><option>Makan</option><option>Minyak / kenderaan</option><option>Keluarga</option><option>Kehendak</option><option>Lain-lain</option></select></label>
+   <label>Jumlah (RM)<input id="expenseAmount" type="number" min="0" placeholder="0"></label>
+  </div>
+  <button onclick="addExpense()">Tambah perbelanjaan</button>
+ </div>
+ <h2>Perbelanjaan direkod</h2><div class="card" id="expenseList"></div>
+</section>
+
+<section id="savings" class="page">
+ <h2>Matlamat simpanan</h2>
+ <div class="card">
+  <div class="row"><b>Dana kecemasan</b><b id="emergencyGoal">3 bulan</b></div>
+  <p class="muted">Sasaran awal berdasarkan komitmen RM1,300 sebulan.</p>
+  <div class="row"><span>RM0</span><b>RM3,900</b></div><div class="progress"><span id="emergencyBar" style="width:0%"></span></div>
+  <label>Simpanan dana kecemasan sekarang (RM)<input id="emergencyInput" type="number" min="0" value="0"></label>
+  <button onclick="saveEmergency()">Kemas kini simpanan</button>
+ </div>
+ <div class="card" style="margin-top:10px">
+  <b>Simpanan kahwin</b>
+  <p class="muted">Teruskan secara beransur selepas hutang dan dana kecemasan mula stabil.</p>
+  <div class="note">Sasaran utama sekarang: habiskan hutang dahulu, kemudian bina perlindungan kewangan 3 bulan.</div>
+ </div>
+</section>
+</main>
+<nav>
+ <button class="active" data-page="dashboard" onclick="showPage('dashboard')">🏠<br>Utama</button>
+ <button data-page="debts" onclick="showPage('debts')">💳<br>Hutang</button>
+ <button data-page="budget" onclick="showPage('budget')">🧾<br>Bajet</button>
+ <button data-page="savings" onclick="showPage('savings')">🐷<br>Simpanan</button>
+</nav>
+<script>
+const defaults={
+ income:3200,fixed:1300,cash:200,spayStart:1708,momStart:1874,
+ payments:{spay:0,mom:0}, emergency:0, expenses:[],
+ schedule:{spay:[["Dis 2026",800],["Jan 2027",700],["Feb 2027",208]],mom:[["Jan 2027",400],["Feb 2027",500],["Mac 2027",500],["Apr 2027",474]]}
+};
+let data;
+try{data={...defaults,...JSON.parse(localStorage.getItem('duitAku')||'{}')};data.payments={...defaults.payments,...(data.payments||{})};data.schedule={...defaults.schedule,...(data.schedule||{})};data.expenses=data.expenses||[]}catch(e){data=structuredClone(defaults)}
+const rm=n=>'RM'+Number(n||0).toLocaleString('en-MY',{minimumFractionDigits:0,maximumFractionDigits:2});
+function persist(){localStorage.setItem('duitAku',JSON.stringify(data));render()}
+function remain(k){return Math.max(0,data[k+'Start']-(data.payments[k]||0))}
+function showPage(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));}
+function scheduleHTML(k){return data.schedule[k].map(([m,a])=>`<div class="listitem row"><span>${m}</span><b>${rm(a)}</b></div>`).join('')}
+function render(){
+ document.getElementById('incomeView').textContent=rm(data.income);document.getElementById('cashView').textContent=rm(data.cash);
+ const totalDebt=remain('spay')+remain('mom');document.getElementById('debtView').textContent=rm(totalDebt);
+ const exp=data.expenses.reduce((s,x)=>s+x.amount,0);
+ const decPaid=Math.min(800,data.payments.spay||0);
+ document.getElementById('decPay').textContent=rm(800);document.getElementById('decPaidText').textContent='Dibayar '+rm(decPaid);document.getElementById('decTargetText').textContent='Sasaran RM800';document.getElementById('decProgress').style.width=Math.min(100,decPaid/800*100)+'%';
+ document.getElementById('spayRemaining').textContent=rm(remain('spay'));document.getElementById('momRemaining').textContent=rm(remain('mom'));
+ document.getElementById('spayBar').style.width=(100-remain('spay')/data.spayStart*100)+'%';document.getElementById('momBar').style.width=(100-remain('mom')/data.momStart*100)+'%';
+ document.getElementById('spaySchedule').innerHTML=scheduleHTML('spay');document.getElementById('momSchedule').innerHTML=scheduleHTML('mom');
+ document.getElementById('debtSummary').innerHTML=`<div class="row"><span>SPayLater</span><b>${rm(remain('spay'))}</b></div><div class="row" style="margin-top:10px"><span>Hutang mak</span><b>${rm(remain('mom'))}</b></div><div class="row" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><b>Jumlah baki</b><b class="red">${rm(totalDebt)}</b></div>`;
+ document.getElementById('balanceView').textContent=rm(data.income-data.fixed-exp-(Math.max(0,800-(data.payments.spay||0))));
+ document.getElementById('incomeInput').value=data.income;document.getElementById('fixedInput').value=data.fixed;document.getElementById('cashInput').value=data.cash;
+ document.getElementById('budgetCalc').innerHTML=`<div class="row"><span>Pendapatan</span><b>${rm(data.income)}</b></div><div class="row"><span>Komitmen tetap</span><b>${rm(data.fixed)}</b></div><div class="row"><span>Perbelanjaan direkod</span><b>${rm(exp)}</b></div><div class="row"><span>Bayaran SPayLater sasaran Disember</span><b>${rm(Math.max(0,800-(data.payments.spay||0)))}</b></div><hr style="border:0;border-top:1px solid var(--line)"><div class="row"><b>Baki anggaran</b><b class="${data.income-data.fixed-exp-Math.max(0,800-(data.payments.spay||0))>=0?'green':'red'}">${rm(data.income-data.fixed-exp-Math.max(0,800-(data.payments.spay||0)))}</b></div><p class="muted">Kiraan ini belum menolak perbelanjaan yang belum direkod dan bayaran hutang lain.</p>`;
+ document.getElementById('expenseList').innerHTML=data.expenses.length?data.expenses.map((x,i)=>`<div class="listitem row"><span>${x.name}<br><small class="muted">${x.cat}</small></span><b>${rm(x.amount)} <button class="danger smallbtn" onclick="removeExpense(${i})">×</button></b></div>`).join(''):'<div class="empty">Belum ada perbelanjaan direkod.</div>';
+ document.getElementById('emergencyInput').value=data.emergency;document.getElementById('emergencyBar').style.width=Math.min(100,data.emergency/3900*100)+'%';
+}
+function saveSettings(){data.income=+incomeInput.value||0;data.fixed=+fixedInput.value||0;data.cash=+cashInput.value||0;persist();alert('Tetapan disimpan.')}
+function addPayment(){let k=payDebt.value,a=+payAmount.value;if(a<=0)return alert('Masukkan jumlah bayaran.');data.payments[k]=(data.payments[k]||0)+a;payAmount.value='';persist();alert('Bayaran direkod.')}
+function quickPay(k,a){let amount=prompt('Masukkan jumlah sebenar yang dibayar (RM):',a);if(amount===null)return;amount=+amount;if(amount<=0)return alert('Jumlah tidak sah.');data.payments[k]=(data.payments[k]||0)+amount;persist();alert('Bayaran direkod.')}
+function addExpense(){let name=expenseName.value.trim(),amount=+expenseAmount.value;if(!name||amount<=0)return alert('Isi nama dan jumlah perbelanjaan.');data.expenses.unshift({name,amount,cat:expenseCat.value});expenseName.value='';expenseAmount.value='';persist()}
+function removeExpense(i){if(confirm('Padam rekod perbelanjaan ini?')){data.expenses.splice(i,1);persist()}}
+function saveEmergency(){data.emergency=+emergencyInput.value||0;persist();alert('Simpanan dikemas kini.')}
+render();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
